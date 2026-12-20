@@ -159,7 +159,7 @@ export default function AdminOverviewPage() {
         status: 'PENDING',
         page: 1,
         limit: 10,
-      }).catch(() => ({ data: [], total: 0 }));
+      }).catch(() => ({ items: [], total: 0 }));
 
       // The API takes dateFrom/dateTo (clinic-day bounds); startDate/endDate were rejected with 400
       const todayBounds = getClinicDayBoundaries(todayDateStr);
@@ -167,11 +167,13 @@ export default function AdminOverviewPage() {
         dateFrom: todayBounds.dateFrom,
         dateTo: todayBounds.dateTo,
         limit: 100,
-      }).catch(() => ({ data: [], total: 0 }));
+      }).catch(() => ({ items: [], total: 0 }));
 
+      // The list is sorted oldest first, so without dateFrom it would return past visits
       const upcomingPromise = api.getAdminAppointments({
+        dateFrom: new Date().toISOString(),
         limit: 20,
-      }).catch(() => ({ data: [], total: 0 }));
+      }).catch(() => ({ items: [], total: 0 }));
 
       const invoicesPromise = api.getInvoices().catch(() => []);
       const debtsPromise = api.getDebts().catch(() => []);
@@ -187,9 +189,11 @@ export default function AdminOverviewPage() {
       if (seq !== loadReqSeqRef.current) return;
 
       setPendingTotal(pendingRes.total || 0);
-      const todayList = todayRes.data || [];
+      const todayList = todayRes.items || [];
       setTodayAppointments(todayList);
-      setUpcomingAppointments(upcomingRes.data || []);
+      setUpcomingAppointments(
+        (upcomingRes.items || []).filter((a: any) => a.status === 'PENDING' || a.status === 'CONFIRMED')
+      );
       setServerInvoices(Array.isArray(invRes) ? invRes : []);
       setServerDebts(Array.isArray(debtRes) ? debtRes : debtRes?.items || []);
 
