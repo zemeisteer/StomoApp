@@ -46,11 +46,11 @@ export default function AdminAnalyticsPage() {
   const [activePreset, setActivePreset] = useState<'today' | 'week' | 'month' | 'custom'>('month');
   const [startDate, setStartDate] = useState<string>(() => {
     const todayStr = getClinicTodayDateString();
-    return getClinicMonthBoundaries(todayStr).dateFrom.slice(0, 10);
+    return getClinicMonthBoundaries(todayStr).startDateStr;
   });
   const [endDate, setEndDate] = useState<string>(() => {
     const todayStr = getClinicTodayDateString();
-    return getClinicMonthBoundaries(todayStr).dateTo.slice(0, 10);
+    return getClinicMonthBoundaries(todayStr).endDateStr;
   });
   const [selectedBranchId, setSelectedBranchId] = useState<string>('');
   const [selectedDoctorId, setSelectedDoctorId] = useState<string>('');
@@ -139,13 +139,13 @@ export default function AdminAnalyticsPage() {
     } else if (preset === 'week') {
       setActivePreset('week');
       const bounds = getClinicWeekBoundaries(todayStr);
-      setStartDate(bounds.dateFrom.slice(0, 10));
-      setEndDate(bounds.dateTo.slice(0, 10));
+      setStartDate(bounds.startDateStr);
+      setEndDate(bounds.endDateStr);
     } else if (preset === 'month') {
       setActivePreset('month');
       const bounds = getClinicMonthBoundaries(todayStr);
-      setStartDate(bounds.dateFrom.slice(0, 10));
-      setEndDate(bounds.dateTo.slice(0, 10));
+      setStartDate(bounds.startDateStr);
+      setEndDate(bounds.endDateStr);
     } else {
       setActivePreset('custom');
       setStartDate('');
