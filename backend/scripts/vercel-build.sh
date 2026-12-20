@@ -22,6 +22,12 @@ if [ -n "$DATABASE_URL_UNPOOLED" ]; then
     # The seed also creates doctor/reception logins whose passwords are in the repo: switch them off.
     DATABASE_URL="$DATABASE_URL_UNPOOLED" node scripts/disable-demo-staff.js
   fi
+
+  if [ "$DEMO_DATA" = "true" ]; then
+    # Invented patients, visits and payments around today's date; replaces only its own "demo-" rows.
+    # Set it for Production only, and never for a real clinic. Redeploy to refresh the dates.
+    DATABASE_URL="$DATABASE_URL_UNPOOLED" node scripts/demo-data.js
+  fi
 fi
 
 npm run build

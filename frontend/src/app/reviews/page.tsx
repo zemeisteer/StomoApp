@@ -5,6 +5,7 @@ import { Star, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useI18n } from '../../lib/i18n';
 import { api } from '../../lib/api';
 import { formatClinicDate } from '../../lib/dateFormat';
+import { IS_DEMO } from '../../lib/demo';
 import { Container, PageIntro, SkeletonCards } from '../../components/site/primitives';
 
 export default function ReviewsPage() {
@@ -83,10 +84,14 @@ export default function ReviewsPage() {
       <PageIntro
         eyebrow={t.reviews.title}
         title={L('Bemorlar fikri', 'Отзывы пациентов')}
-        lead={L(
-          'Faqat haqiqiy bemorlarning moderatsiyadan o‘tgan sharhlari. Ball ham faqat shulardan hisoblanadi.',
-          'Только реальные отзывы пациентов после модерации. Оценка считается только по ним.',
-        )}
+        lead={
+          IS_DEMO
+            ? L('Bu demo sayt: sharhlar namuna sifatida yozilgan.', 'Это демо-сайт: отзывы приведены как пример.')
+            : L(
+                'Faqat haqiqiy bemorlarning moderatsiyadan o‘tgan sharhlari. Ball ham faqat shulardan hisoblanadi.',
+                'Только реальные отзывы пациентов после модерации. Оценка считается только по ним.',
+              )
+        }
         aside={
           avgRating ? (
             <div className="flex items-end gap-4">

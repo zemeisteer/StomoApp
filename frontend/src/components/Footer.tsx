@@ -7,6 +7,7 @@ import { useI18n } from '../lib/i18n';
 import { useBrand } from '../lib/brand';
 import { api } from '../lib/api';
 import { formatWorkingHours } from '../lib/dateFormat';
+import { IS_DEMO } from '../lib/demo';
 import { PHOTO_CREDITS } from '../lib/sitePhotos';
 import { ArcMark } from './site/primitives';
 import { safeUrl } from '../lib/safeUrl';
@@ -133,6 +134,7 @@ export const Footer: React.FC = () => {
         <div className="mt-14 flex flex-col gap-3 border-t border-line pt-6 text-xs text-ink-subtle sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <p>
             © {new Date().getFullYear()} {clinicName}. {L('Barcha huquqlar himoyalangan.', 'Все права защищены.')}
+            {IS_DEMO && L(' Demo sayt: klinika va shifokorlar namuna.', ' Демо-сайт: клиника и врачи вымышлены.')}
           </p>
           <p className="sm:order-last sm:basis-full">
             {L('Fotosuratlar', 'Фотографии')}:{' '}
