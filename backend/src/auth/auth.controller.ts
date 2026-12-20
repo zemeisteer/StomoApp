@@ -158,6 +158,7 @@ export class AuthController {
     return {
       id: user.sub,
       email: user.email,
+      fullName: user.fullName ?? null,
       role: user.role,
       doctorId: user.doctorId,
       branchId: user.branchId ?? null,

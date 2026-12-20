@@ -10,7 +10,6 @@ import {
   Clock,
   ExternalLink,
   Sliders,
-  Paperclip,
   ZoomIn,
   ZoomOut,
   Maximize2,
@@ -36,7 +35,6 @@ export interface DoctorWorkspaceProps {
   setXrayBrightness: React.Dispatch<React.SetStateAction<number>>;
   xrayContrast: number;
   setXrayContrast: React.Dispatch<React.SetStateAction<number>>;
-  doctorAttachments: Array<{ id: string; name: string; type: string; date: string }>;
   renderStatusBadge: (appt: any) => React.ReactNode;
   handleStartTreatment: (id: string) => void;
   handleRecordDelay: (id: string) => void;
@@ -54,17 +52,19 @@ export function DoctorWorkspace({
   setXrayBrightness,
   xrayContrast,
   setXrayContrast,
-  doctorAttachments,
   renderStatusBadge,
   handleStartTreatment,
   handleRecordDelay,
   handleStatusChange,
   handleOpenCancelModal,
 }: DoctorWorkspaceProps) {
-  const activeAppt = filteredToday.find((a) => a.status === 'CHECKED_IN') || filteredToday[0];
-  const patientName = activeAppt?.patient?.fullName || activeAppt?.patientName || (isUz ? 'Aziz Rahimov' : 'Азиз Рахимов');
-  const patientId = activeAppt ? `#${activeAppt.id.slice(-4).toUpperCase()}` : '#8329';
-  const rawPatientId = activeAppt?.patient?.id || activeAppt?.patientId || 'pat-1';
+  // In the chair, then waiting in the clinic, then the next confirmed visit. Finished visits never count.
+  const activeAppt =
+    filteredToday.find((a) => a.status === 'CHECKED_IN' && a.actualStartTime) ||
+    filteredToday.find((a) => a.status === 'CHECKED_IN') ||
+    filteredToday.find((a) => a.status === 'CONFIRMED');
+  const patientName = activeAppt?.patient?.fullName || activeAppt?.patientName || '';
+  const activePatientId = activeAppt?.patient?.id || activeAppt?.patientId;
   const [earnings, setEarnings] = React.useState<any>(null);
   const [zoomLevel, setZoomLevel] = React.useState<number>(1);
   const [rotationDeg, setRotationDeg] = React.useState<number>(0);
@@ -136,71 +136,81 @@ export function DoctorWorkspace({
       .then((res) => setEarnings(res))
       .catch(() => {});
   }, []);
-  const serviceName = activeAppt
-    ? (isUz ? (activeAppt.serviceName || activeAppt.service?.nameUz) : (activeAppt.service?.nameRu || activeAppt.serviceName))
-    : (isUz ? 'Tish davolash / Molyar restavratsiyasi' : 'Лечение зуба / Реставрация моляра');
+  const serviceName = isUz
+    ? activeAppt?.serviceName || activeAppt?.service?.nameUz
+    : activeAppt?.service?.nameRu || activeAppt?.serviceName;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
       {/* Left 8 Cols: Patient Header, Odontogram, Treatment Plan & X-Ray Viewer */}
       <div className="lg:col-span-8 space-y-6">
         {/* Patient Header Card */}
-        <div className="ui-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-l-4 border-l-brand-600">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-full bg-brand-600 text-white flex items-center justify-center font-bold text-base shadow-sm">
-              {patientName.charAt(0)}
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base sm:text-lg font-bold text-ink">
-                  {isUz ? 'Bemor' : 'Пациент'}: {patientName} <span className="text-sm font-normal text-ink-muted">(ID: {patientId})</span>
-                </h2>
-                {activeAppt && renderStatusBadge(activeAppt)}
+        {activeAppt ? (
+          <>
+            <div className="ui-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-l-4 border-l-brand-600">
+              <div className="flex items-center gap-3.5">
+                <div className="w-12 h-12 rounded-full bg-brand-600 text-white flex items-center justify-center font-bold text-base shadow-sm">
+                  {patientName.charAt(0)}
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-base sm:text-lg font-bold text-ink">
+                      {isUz ? 'Bemor' : 'Пациент'}: {patientName}
+                    </h2>
+                    {renderStatusBadge(activeAppt)}
+                  </div>
+                  <p className="text-xs text-ink-muted mt-0.5">
+                    {formatClinicTime(activeAppt.startTime)} • {serviceName} • {activeAppt.durationMinutes} {isUz ? 'daqiqa' : 'мин'}
+                  </p>
+                </div>
               </div>
-              <p className="text-xs text-ink-muted mt-0.5">
-                {serviceName} • {activeAppt ? `${activeAppt.durationMinutes} ${isUz ? 'daqiqa' : 'мин'}` : (isUz ? '45 daqiqa' : '45 мин')} • DentaCare Clinic
-              </p>
+
+              <div className="flex items-center gap-2 self-start sm:self-center">
+                {!activeAppt.actualStartTime && (
+                  <button
+                    type="button"
+                    onClick={() => handleStartTreatment(activeAppt.id)}
+                    className="px-3.5 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                    <span>{isUz ? 'Muolajani boshlash' : 'Начать прием'}</span>
+                  </button>
+                )}
+                {activeAppt.actualStartTime && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => handleRecordDelay(activeAppt.id)}
+                      className="px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-xl text-xs font-bold"
+                    >
+                      {isUz ? '+15 daqiqa (Kechikish)' : '+15 минут (Задержка)'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleStatusChange(activeAppt.id, 'COMPLETED')}
+                      className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      <span>{isUz ? 'Yakunlash' : 'Завершить'}</span>
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
-          </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-center">
-            {activeAppt && !activeAppt.actualStartTime && (
-              <button
-                type="button"
-                onClick={() => handleStartTreatment(activeAppt.id)}
-                className="px-3.5 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
-              >
-                <Play className="w-3.5 h-3.5 fill-current" />
-                <span>{isUz ? 'Muolajani boshlash' : 'Начать прием'}</span>
-              </button>
-            )}
-            {activeAppt && activeAppt.actualStartTime && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => handleRecordDelay(activeAppt.id)}
-                  className="px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-xl text-xs font-bold"
-                >
-                  {isUz ? '+15 daqiqa (Kechikish)' : '+15 минут (Задержка)'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleStatusChange(activeAppt.id, 'COMPLETED')}
-                  className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
-                >
-                  <Check className="w-3.5 h-3.5" />
-                  <span>{isUz ? 'Yakunlash' : 'Завершить'}</span>
-                </button>
-              </>
-            )}
+            {/* Interactive Odontogram Component */}
+            {activePatientId && <InteractiveOdontogram key={activePatientId} patientId={activePatientId} patientName={patientName} />}
+          </>
+        ) : (
+          <div className="ui-card py-10 text-center">
+            <p className="text-sm font-bold text-ink">{isUz ? "Hozir qabulda bemor yo'q" : 'Сейчас нет пациента на приёме'}</p>
+            <p className="mt-1 text-xs text-ink-muted">
+              {isUz
+                ? "Bemor kelganda uning ma'lumotlari va tish kartasi shu yerda ochiladi."
+                : 'Когда пациент придёт, здесь откроются его данные и зубная карта.'}
+            </p>
           </div>
-        </div>
-
-        {/* Interactive Odontogram Component */}
-        <InteractiveOdontogram
-          patientId={rawPatientId}
-          patientName={patientName}
-        />
+        )}
 
         {/* X-Ray Radiography Viewer Module */}
         <div className="ui-card space-y-4">
@@ -388,7 +398,7 @@ export function DoctorWorkspace({
             {/* Canvas Status & Patient Overlay */}
             <div className="absolute top-3 left-3 bg-black/70 backdrop-blur-md px-3 py-1.5 rounded-xl text-white font-mono text-[11px] border border-white/10 flex items-center gap-2.5">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>{isUz ? 'Bemor' : 'Пациент'}: {patientName}</span>
+              <span className="max-w-[220px] truncate">{xrays[selectedXrayIndex]?.name || (isUz ? 'Rentgen tanlanmagan' : 'Снимок не выбран')}</span>
               <span className="text-ink-subtle">|</span>
               <span className="text-teal-300">{Math.round(zoomLevel * 100)}%</span>
               {rotationDeg > 0 && <span className="text-amber-300">{rotationDeg}°</span>}
@@ -478,7 +488,7 @@ export function DoctorWorkspace({
               {isUz ? 'Mening Komissiyam' : 'Моя комиссия'}
             </span>
             <span className="text-xs font-extrabold px-2 py-0.5 bg-brand-600 text-white rounded-full">
-              {earnings ? `${earnings.percentage}%` : '30%'}
+              {earnings ? `${earnings.percentage}%` : '—'}
             </span>
           </div>
           <div className="grid grid-cols-2 gap-2 text-xs">
@@ -549,41 +559,6 @@ export function DoctorWorkspace({
                 );
               })
             )}
-          </div>
-        </div>
-
-        {/* Clinical Attachments */}
-        <div className="ui-card space-y-3">
-          <div className="flex items-center justify-between border-b border-line pb-2.5">
-            <h3 className="font-bold text-sm text-ink flex items-center gap-2">
-              <Paperclip className="w-4 h-4 text-brand-600" />
-              <span>{isUz ? 'Biriktirilgan fayllar' : 'Прикрепленные файлы'}</span>
-            </h3>
-            <span className="text-[10px] font-bold text-brand-600">
-              {doctorAttachments.length} {isUz ? 'ta fayl' : 'файла'}
-            </span>
-          </div>
-
-          <div className="space-y-2">
-            {doctorAttachments.map((att) => (
-              <div
-                key={att.id}
-                className="p-2.5 bg-canvas hover:bg-brand-50 rounded-xl border border-line flex items-center justify-between gap-2 text-xs transition-colors"
-              >
-                <div className="min-w-0">
-                  <p className="font-bold text-ink truncate">{att.name}</p>
-                  <span className="text-[10px] text-ink-muted">
-                    {att.type} • {att.date}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  className="px-2 py-1 bg-white hover:bg-canvas text-brand-600 rounded-lg text-[11px] font-bold border border-line shrink-0"
-                >
-                  {isUz ? 'Ochish' : 'Открыть'}
-                </button>
-              </div>
-            ))}
           </div>
         </div>
 

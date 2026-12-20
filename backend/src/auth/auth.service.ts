@@ -20,6 +20,7 @@ export interface JwtPayload {
   jti?: string;
   /** Filled from the database on every request (never trusted from the token itself). */
   mustChangePassword?: boolean;
+  fullName?: string | null;
 }
 
 export interface TokenPair {
