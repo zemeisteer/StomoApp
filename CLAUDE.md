@@ -69,6 +69,9 @@ Bot: `ENVIRONMENT=test SERVICE_TOKEN=<32+ chars> pytest bot/test_bot_suite.py`
   `backend/scripts/vercel-build.sh`: `prisma generate`, `prisma migrate deploy` against
   `DATABASE_URL_UNPOOLED` (direct Neon URL), optional demo seed (`DEMO_SEED=true`, needs
   `OWNER_PASSWORD`), then `nest build`.
+- `DEMO_DATA=true` (API, Production only) runs `backend/scripts/demo-data.js` in the build: invented patients,
+  visits, payments and stock dated around today. It replaces only rows whose id starts with `demo-`; redeploy
+  to refresh the dates. `NEXT_PUBLIC_DEMO=true` (site) labels the clinic and its reviews as samples.
 - `DATABASE_URL` is the pooled Neon URL (`pgbouncer=true`). Remove `channel_binding=require` from
   Neon URLs: Prisma 5 does not support it. Migrations always use the direct (unpooled) URL.
 - `UPLOAD_DIR=/tmp/uploads` (only `/tmp` is writable on Vercel; uploads do not persist there).
