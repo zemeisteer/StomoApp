@@ -85,12 +85,6 @@ export default function AdminOverviewPage() {
   const [selectedTooth, setSelectedTooth] = useState<number>(14);
   const [xrayBrightness, setXrayBrightness] = useState<number>(100);
   const [xrayContrast, setXrayContrast] = useState<number>(100);
-  const [doctorAttachments] = useState<Array<{ id: string; name: string; type: string; date: string }>>([
-    { id: 'att-1', name: 'Panoramik rentgen (OPG HD)', type: 'OPG', date: '2026-10-30' },
-    { id: 'att-2', name: 'Periapikal rentgen (#14 tish)', type: 'Periapical', date: '2026-10-31' },
-    { id: 'att-3', name: '3D KT Tomografiya segmenti', type: 'CBCT', date: '2026-10-25' },
-  ]);
-
   // Doctor commission rates (Owner Workspace)
   const [doctorCommissionRates, setDoctorCommissionRates] = useState<Record<string, number>>({});
 
@@ -608,7 +602,7 @@ export default function AdminOverviewPage() {
             </div>
             <h1 className="text-xl sm:text-2xl font-black text-ink mt-1">
               {isDoctor
-                ? `${isUz ? 'Dr.' : 'Д-р'} ${user?.fullName || user?.email.split('@')[0]}`
+                ? `${isUz ? 'Dr.' : 'Д-р'} ${(user?.fullName || user?.email.split('@')[0] || '').replace(/^(dr|д-р)\.?\s+/i, '')}`
                 : isOwner
                 ? (isUz ? 'Klinika rahbari boshqaruvi' : 'Управление клиникой руководителя')
                 : (isUz ? 'Bugungi operatsion boshqaruv' : 'Оперативное управление на сегодня')}
@@ -788,7 +782,6 @@ export default function AdminOverviewPage() {
             setXrayBrightness={setXrayBrightness}
             xrayContrast={xrayContrast}
             setXrayContrast={setXrayContrast}
-            doctorAttachments={doctorAttachments}
             renderStatusBadge={renderStatusBadge}
             handleStartTreatment={handleStartTreatment}
             handleRecordDelay={handleRecordDelay}

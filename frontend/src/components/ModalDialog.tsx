@@ -50,14 +50,17 @@ export const ModalDialog: React.FC<ModalDialogProps> = ({
   onCloseRef.current = onClose;
   useEffect(() => setMounted(true), []);
 
-  // Focus management: capture previous focus, set initial focus, and trap focus
+  // Remember who had the focus before opening. Read during render: an autoFocus field inside
+  // the dialog takes the focus before effects run.
+  const wasOpenRef = useRef(false);
+  if (isOpen && !wasOpenRef.current && typeof document !== 'undefined') {
+    previouslyFocusedElementRef.current = document.activeElement as HTMLElement;
+  }
+  wasOpenRef.current = isOpen;
+
+  // Focus management: set initial focus, and trap focus
   useEffect(() => {
     if (!isOpen) return;
-
-    // Save active element to restore later
-    if (typeof document !== 'undefined') {
-      previouslyFocusedElementRef.current = document.activeElement as HTMLElement;
-    }
 
     openStack.push(generatedId);
     const isTop = () => openStack[openStack.length - 1] === generatedId;
@@ -72,7 +75,8 @@ export const ModalDialog: React.FC<ModalDialogProps> = ({
     const focusTimer = setTimeout(() => {
       if (initialFocusRef && initialFocusRef.current) {
         initialFocusRef.current.focus();
-      } else if (dialogRef.current) {
+      } else if (dialogRef.current && !dialogRef.current.contains(document.activeElement)) {
+        // An autoFocus field keeps the focus; otherwise start at the first control
         const focusableElements = dialogRef.current.querySelectorAll<HTMLElement>(
           'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
         );
